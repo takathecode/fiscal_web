@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistema Fiscal - FiscalWeb</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="fiscal.css">
+</head>
+
+<body>
+    <!-- Navegação principal -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="logo">FiscalWeb</h1>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="cadastro.html">Cadastrar Empresa</a></li>
+                <li><a href="#lancamento">Lançamentos</a></li>
+                <li><a href="#dashboard">Dashboard</a></li>
+                <!-- ✅ BOTÃO DE LOGOUT ADICIONADO -->
+                <li><a href="#" id="btnLogout" style="color: #ff6b6b;">Sair</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Seção: Informações da Empresa -->
+    <section id="empresa-info" class="section">
+        <div class="container">
+            <h2>Empresa Cadastrada</h2>
+            <div id="info-empresa" class="card">
+                <!-- Será preenchido pelo JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção: Lançamento de Notas Fiscais -->
+    <section id="lancamento" class="section">
+        <div class="container">
+            <h2>Lançamento de Notas Fiscais</h2>
+            <form class="form-lancamento">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tipo">Tipo</label>
+                        <select id="tipo" required>
+                            <option value="">Selecione</option>
+                            <option value="entrada">Entrada</option>
+                            <option value="saida">Saída</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="data">Data</label>
+                        <input type="date" id="data" required />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="numero-nota">Número da Nota</label>
+                        <input type="text" id="numero-nota" placeholder="Ex: 12345" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="valor">Valor (R$)</label>
+                        <input type="number" id="valor" step="0.01" min="0" placeholder="0.00" required />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="empresa-relacionada">Empresa Relacionada</label>
+                    <select id="empresa-relacionada" required>
+                        <option value="">Selecione uma empresa</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="descricao">Descrição</label>
+                    <textarea id="descricao" rows="3" placeholder="Detalhes da nota fiscal"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Salvar Nota</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Seção: Dashboard -->
+    <section id="dashboard" class="section">
+        <div class="container">
+            <h2>Dashboard Fiscal</h2>
+            <div class="filtro-dashboard">
+                <label for="mes">Mês</label>
+                <select id="mes">
+                    <option value="01">Janeiro</option>
+                    <option value="02">Fevereiro</option>
+                    <option value="03">Março</option>
+                    <option value="04">Abril</option>
+                    <option value="05">Maio</option>
+                    <option value="06">Junho</option>
+                    <option value="07">Julho</option>
+                    <option value="08">Agosto</option>
+                    <option value="09">Setembro</option>
+                    <option value="10">Outubro</option>
+                    <option value="11">Novembro</option>
+                    <option value="12">Dezembro</option>
+                </select>
+                <label for="ano">Ano</label>
+                <select id="ano">
+                    <!-- Será preenchido pelo JavaScript -->
+                </select>
+            </div>
+
+            <div class="cards-grid" id="dashboard-cards">
+                <!-- Será preenchido pelo JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 FiscalWeb - Sistema de Lançamentos e Cálculo Fiscal</p>
+        </div>
+    </footer>
+
+    <script>
+        // ✅ SISTEMA DE AUTENTICAÇÃO
+        function verificarAutenticacao() {
+            const usuarioLogado = localStorage.getItem('usuarioLogado');
+            if (!usuarioLogado) {
+                alert('Por favor, faça login para acessar o sistema.');
+                window.location.href = 'login.html';
+                return false;
+            }
+            return true;
+        }
+
+        // ✅ Marcar usuário como logado
+        localStorage.setItem('usuarioLogado', 'true');
+
+        // Armazenamento em memória - AGORA COM LOCALSTORAGE
+        let empresas = JSON.parse(localStorage.getItem('empresas')) || [];
+        let lancamentos = JSON.parse(localStorage.getItem('lancamentos')) || [];
+
+        // Função para salvar dados no LocalStorage
+        function salvarDados() {
+            localStorage.setItem('empresas', JSON.stringify(empresas));
+            localStorage.setItem('lancamentos', JSON.stringify(lancamentos));
+        }
+
+        // Função para formatar moeda
+        function formatarMoeda(valor) {
+            return (valor || 0).toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+        }
+
+        // ✅ CORREÇÃO: Atualiza o select de empresas - FUNÇÃO ÚNICA
+        function atualizarSelectEmpresas() {
+            const select = document.getElementById('empresa-relacionada');
+            select.innerHTML = '<option value="">Selecione uma empresa</option>';
+
+            console.log('Empresas no localStorage:', empresas); // Para debug
+
+            empresas.forEach((empresa, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = empresa.nome;
+                select.appendChild(option);
+            });
+
+            // ✅ VERIFICAR SE HÁ EMPRESAS E ATUALIZAR O SELECT
+            if (empresas.length > 0) {
+                console.log('Empresas carregadas no select:', empresas.length);
+            }
+        }
+
+        // Função para mostrar informações da empresa
+        function mostrarInfoEmpresa() {
+            const infoDiv = document.getElementById('info-empresa');
+            
+            if (empresas.length === 0) {
+                infoDiv.innerHTML = `
+                    <h3>Nenhuma Empresa Cadastrada</h3>
+                    <p>Cadastre uma empresa para começar a usar o sistema.</p>
+                    <a href="cadastro.html" class="btn btn-primary" style="margin-top: 1rem;">Cadastrar Empresa</a>
+                `;
+                return;
+            }
+
+            const empresa = empresas[0]; // Pega a primeira empresa
+            infoDiv.innerHTML = `
+                <h3>${empresa.nome}</h3>
+                <p><strong>CNPJ/CPF:</strong> ${empresa.cnpjCpf}</p>
+                <p><strong>Regime Tributário:</strong> ${empresa.regime === 'simples' ? 'Simples Nacional' : 
+                                                       empresa.regime === 'presumido' ? 'Lucro Presumido' : 
+                                                       'Lucro Real'}</p>
+                <p><strong>Email:</strong> ${empresa.email}</p>
+                <p><strong>Telefone:</strong> ${empresa.telefone}</p>
+            `;
+        }
+
+        // Função para calcular IRPJ (Lucro Presumido)
+        function calcularIRPJPresumido(faturamentoMensal, aliquotaLucro = 0.32) {
+            const lucroPresumido = faturamentoMensal * aliquotaLucro;
+            let irpj = lucroPresumido * 0.15;
+            if (lucroPresumido > 20000) {
+                const excesso = lucroPresumido - 20000;
+                irpj += excesso * 0.10;
+            }
+            return irpj;
+        }
+
+        // Função para calcular IRPJ (Lucro Real)
+        function calcularIRPJReal(lucroRealMensal) {
+            let irpj = lucroRealMensal * 0.15;
+            if (lucroRealMensal > 20000) {
+                const excesso = lucroRealMensal - 20000;
+                irpj += excesso * 0.10;
+            }
+            return irpj;
+        }
+
+        // Função para somar faturamento por mês/ano
+        function getFaturamentoPorPeriodo(mes, ano) {
+            return lancamentos
+                .filter(l => {
+                    const data = new Date(l.data);
+                    return data.getMonth() + 1 === parseInt(mes) && data.getFullYear() === parseInt(ano);
+                })
+                .reduce((total, l) => total + (l.tipo === 'saida' ? l.valor : 0), 0);
+        }
+
+        // Função para selecionar mês atual
+        function selecionarMesAtual() {
+            const mesAtual = (new Date().getMonth() + 1).toString().padStart(2, '0');
+            const selectMes = document.getElementById('mes');
+            selectMes.value = mesAtual;
+        }
+
+        // Função para popular select de anos
+        function popularSelectAnos() {
+            const selectAno = document.getElementById('ano');
+            const currentYear = new Date().getFullYear();
+
+            selectAno.innerHTML = '';
+
+            for (let y = currentYear; y >= 2000; y--) {
+                const option = document.createElement('option');
+                option.value = y;
+                option.textContent = y;
+                if (y === currentYear) {
+                    option.selected = true;
+                }
+                selectAno.appendChild(option);
+            }
+        }
+
+        // Função para atualizar o dashboard
+        function atualizarDashboard() {
+            const mes = document.getElementById('mes').value;
+            const ano = document.getElementById('ano').value;
+
+            const faturamento = getFaturamentoPorPeriodo(mes, ano);
+
+            // Verificar se há faturamento
+            if (faturamento === 0 && lancamentos.length === 0) {
+                document.getElementById('dashboard-cards').innerHTML = `
+                    <div class="card">
+                        <h3>Nenhum Lançamento</h3>
+                        <p class="valor">${formatarMoeda(0)}</p>
+                        <small>Não há notas fiscais para o período selecionado</small>
+                    </div>
+                `;
+                return;
+            }
+
+            const empresaAtiva = empresas.length > 0 ? empresas[0] : null;
+
+            let irpj = 0, csll = 0, pis = 0, cofins = 0, iss = 0, inss = 0;
+
+            // Se não há empresa cadastrada
+            if (!empresaAtiva) {
+                document.getElementById('dashboard-cards').innerHTML = `
+                    <div class="card">
+                        <h3>Faturamento Mensal</h3>
+                        <p class="valor">${formatarMoeda(faturamento)}</p>
+                        <small>Cadastre uma empresa para ver os cálculos fiscais</small>
+                    </div>
+                `;
+                return;
+            }
+
+            if (empresaAtiva.regime === 'presumido') {
+                irpj = calcularIRPJPresumido(faturamento);
+                csll = faturamento * 0.025;
+                pis = faturamento * 0.01;
+                cofins = faturamento * 0.045;
+                iss = faturamento * 0.05;
+                inss = faturamento * 0.025;
+            } else if (empresaAtiva.regime === 'real') {
+                const lucroEstimado = faturamento * 0.20;
+                irpj = calcularIRPJReal(lucroEstimado);
+                csll = lucroEstimado * 0.09;
+                pis = faturamento * 0.0165;
+                cofins = faturamento * 0.076;
+                iss = faturamento * 0.05;
+                inss = faturamento * 0.025;
+            } else if (empresaAtiva.regime === 'simples') {
+                const simples = faturamento * 0.12;
+                document.getElementById('dashboard-cards').innerHTML = `
+                    <div class="card total">
+                        <h3>Total Simples Nacional</h3>
+                        <p class="valor">${formatarMoeda(simples)}</p>
+                        <small>(Alíquota estimada)</small>
+                    </div>
+                    <div class="card lucro">
+                        <h3>Lucro Estimado</h3>
+                        <p class="valor">${formatarMoeda(faturamento - simples)}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const totalImpostos = irpj + csll + pis + cofins + iss + inss;
+            const lucroEstimado = faturamento - totalImpostos;
+            const percentualImpostos = faturamento > 0 ? (totalImpostos / faturamento) * 100 : 0;
+
+            document.getElementById('dashboard-cards').innerHTML = `
+                <div class="card">
+                    <h3>Faturamento Mensal</h3>
+                    <p class="valor">${formatarMoeda(faturamento)}</p>
+                </div>
+                <div class="card">
+                    <h3>ISS</h3>
+                    <p class="valor">${formatarMoeda(iss)}</p>
+                    <small>(5% sobre serviços)</small>
+                </div>
+                <div class="card">
+                    <h3>IRPJ</h3>
+                    <p class="valor">${formatarMoeda(irpj)}</p>
+                    <small>(Lucro Presumido/Real)</small>
+                </div>
+                <div class="card">
+                    <h3>CSLL</h3>
+                    <p class="valor">${formatarMoeda(csll)}</p>
+                    <small>(2,5% ou 9%)</small>
+                </div>
+                <div class="card">
+                    <h3>PIS</h3>
+                    <p class="valor">${formatarMoeda(pis)}</p>
+                    <small>(1% ou 1,65%)</small>
+                </div>
+                <div class="card">
+                    <h3>COFINS</h3>
+                    <p class="valor">${formatarMoeda(cofins)}</p>
+                    <small>(4,5% ou 7,6%)</small>
+                </div>
+                <div class="card">
+                    <h3>INSS Patronal</h3>
+                    <p class="valor">${formatarMoeda(inss)}</p>
+                    <small>(2,5%)</small>
+                </div>
+                <div class="card">
+                    <h3>ICMS</h3>
+                    <p class="valor">R$ 0,00</p>
+                    <small>(Não aplicável - Serviços)</small>
+                </div>
+                <div class="card total">
+                    <h3>Total de Impostos</h3>
+                    <p class="valor">${formatarMoeda(totalImpostos)}</p>
+                    <small>(${percentualImpostos.toFixed(1)}% do faturamento)</small>
+                </div>
+                <div class="card lucro">
+                    <h3>Lucro Estimado</h3>
+                    <p class="valor">${formatarMoeda(lucroEstimado)}</p>
+                    <small>(Faturamento - Impostos)</small>
+                </div>
+            `;
+        }
+
+        // ✅ CORREÇÃO: Event listener para logout (SÓ DEPOIS QUE O ELEMENTO EXISTIR)
+        function configurarLogout() {
+            const btnLogout = document.getElementById('btnLogout');
+            if (btnLogout) {
+                btnLogout.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (confirm('Deseja realmente sair do sistema?')) {
+                        localStorage.removeItem('usuarioLogado');
+                        window.location.href = 'login.html';
+                    }
+                });
+            }
+        }
+
+        // Lançamento de nota fiscal
+        document.querySelector('.form-lancamento').addEventListener('submit', function (e) {
+            e.preventDefault();
+            
+            if (empresas.length === 0) {
+                alert('Cadastre uma empresa primeiro!');
+                window.location.href = 'cadastro.html';
+                return;
+            }
+
+            const lancamento = {
+                tipo: document.getElementById('tipo').value,
+                data: document.getElementById('data').value,
+                numeroNota: document.getElementById('numero-nota').value,
+                valor: parseFloat(document.getElementById('valor').value),
+                empresaRelacionada: document.getElementById('empresa-relacionada').value,
+                descricao: document.getElementById('descricao').value,
+                id: Date.now()
+            };
+            lancamentos.push(lancamento);
+            salvarDados();
+            alert('Nota fiscal salva com sucesso!');
+            atualizarDashboard();
+            this.reset();
+        });
+
+        // Filtro de mês/ano no dashboard
+        document.getElementById('mes').addEventListener('change', atualizarDashboard);
+        document.getElementById('ano').addEventListener('change', atualizarDashboard);
+
+        // ✅ CORREÇÃO: Inicializa o sistema NA ORDEM CORRETA
+        function inicializarSistema() {
+            // 1. Verificar autenticação
+            if (!verificarAutenticacao()) {
+                return;
+            }
+
+            // 2. Configurar elementos da interface
+            popularSelectAnos();
+            selecionarMesAtual();
+            configurarLogout();
+
+            // 3. Carregar e exibir dados
+            atualizarSelectEmpresas(); // ✅ AGORA CHAMADO CORRETAMENTE
+            mostrarInfoEmpresa();
+            atualizarDashboard();
+
+            console.log('Sistema inicializado com sucesso!');
+            console.log('Empresas carregadas:', empresas);
+        }
+
+        // Inicializar o sistema quando a página carregar
+        document.addEventListener('DOMContentLoaded', function() {
+            inicializarSistema();
+        });
+    </script>
+</body>
+</html>
